@@ -1,12 +1,9 @@
 #include <atj/atj.h>
 
 #include "binarize.h"
+#include "quad_extract.h"
 #include "tag_decoder.h"
 
-#include <opencv2/core.hpp>
-#include <opencv2/imgproc.hpp>
-
-#include <algorithm>
 #include <cstring>
 #include <map>
 #include <new>
@@ -58,49 +55,21 @@ extern "C" void atj_detect(atj_detector* d, const atj_frame* frame,
         return;
     }
 
-    cv::Mat bin(h, w, CV_8UC1, binary.data());
-    std::vector<std::vector<cv::Point>> contours;
-    try {
-        cv::findContours(bin, contours, cv::RETR_LIST,
-                         cv::CHAIN_APPROX_SIMPLE);
-    } catch (...) {
-        return;
-    }
-
-    cv::Mat gray(h, w, CV_8UC1, const_cast<uint8_t*>(frame->gray));
     const double min_area = 81.0;
     const double max_area = 0.5 * (double)w * h;
+    const std::vector<atj_custom::QuadCandidate> candidates =
+        atj_custom::extract_quads(binary.data(), frame->gray, w, h, min_area,
+                                  max_area);
     std::map<int, Hit> best_by_id;
 
-    for (const auto& contour : contours) {
-        double area = cv::contourArea(contour);
-        if (area < min_area || area > max_area) continue;
-        double peri = cv::arcLength(contour, true);
-        std::vector<cv::Point> approx;
-        cv::approxPolyDP(contour, approx, 0.03 * peri, true);
-        if (approx.size() != 4) continue;
-        if (!cv::isContourConvex(approx)) continue;
-
-        std::vector<cv::Point2f> pts(4);
-        for (int i = 0; i < 4; ++i) {
-            pts[i] = cv::Point2f((float)approx[i].x, (float)approx[i].y);
-        }
-        try {
-            cv::cornerSubPix(gray, pts, cv::Size(3, 3), cv::Size(-1, -1),
-                             cv::TermCriteria(cv::TermCriteria::EPS +
-                                                  cv::TermCriteria::COUNT,
-                                              20, 0.01));
-        } catch (...) {
-            // keep approximate corners
-        }
-
+    for (const auto& cand : candidates) {
         bool decoded = false;
         for (int winding = 0; winding < 2 && !decoded; ++winding) {
             float in_corners[8];
             for (int i = 0; i < 4; ++i) {
                 int j = winding == 0 ? i : (4 - i) & 3;
-                in_corners[2 * i] = pts[j].x;
-                in_corners[2 * i + 1] = pts[j].y;
+                in_corners[2 * i] = cand.corners[2 * j];
+                in_corners[2 * i + 1] = cand.corners[2 * j + 1];
             }
             atj_decode_result dr;
             if (!atj_decode_tag(frame->gray, w, h, in_corners, d->max_hamming,

@@ -1,10 +1,11 @@
 # Phase 3 — Jetson-side localization and fusion
 
-**Status: F0/F1 done.** Prototype in `tools/fusion/` (`pose.py`, `filter.py`, `fuse.py`,
-`sim.py`) with tests: multi-tag PnP pose recovery, EKF convergence, latency-compensated
-out-of-order updates, outlier rejection, multi-camera fusion, and an end-to-end synthetic
-field simulation (4 cameras, moving robot, 15 ms observation latency: max position error
-~4.7 cm, max yaw error ~0.016 rad).
+**Status: F0/F1/F2 done.** Prototype in `tools/fusion/` (`pose.py`, `filter.py`, `fuse.py`,
+`sim.py`, `odometry.py`) with tests: multi-tag PnP pose recovery, EKF convergence,
+latency-compensated out-of-order updates, outlier rejection, multi-camera fusion, an
+end-to-end synthetic field simulation (4 cameras, moving robot, 15 ms observation latency:
+max position error ~4.7 cm, max yaw error ~0.016 rad), and a timestamped odometry stream
+(20-byte UDP packet `t, vx, vy, omega`, loopback-tested, driving the filter end-to-end).
 
 ## Data flow
 
@@ -73,7 +74,7 @@ per-camera raw poses + covariance            (secondary / fallback / debug)
 |---|---|---|---|
 | F0 | Math prototype + tests | Synthetic detections → correct robot pose; EKF converges; out-of-order update works | done |
 | F1 | Replay integration | Harness dataset detections drive the fusion end-to-end | done |
-| F2 | Odometry/gyro interface | Timestamped motion stream consumed + tested with simulated motion | planned |
+| F2 | Odometry/gyro interface | Timestamped motion stream consumed + tested with simulated motion | done |
 | F3 | Jetson service + NT | Standalone fusion service subscribes to PhotonVision topics, publishes fused + raw | planned |
 | F4 | Field validation | Cross-camera residuals, covariance calibration on real field data | planned (**HW**) |
 
