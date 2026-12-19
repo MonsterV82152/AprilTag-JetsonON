@@ -10,6 +10,7 @@ for _p in (str(TOOLS), str(ROOT)):
         sys.path.insert(0, _p)
 
 REF_LIB = ROOT / "build" / "src" / "detector" / "reference" / "libatj_reference.so"
+DECODE_LIB = ROOT / "build" / "src" / "detector" / "custom" / "libatj_custom.so"
 JNI_LIB = ROOT / "build" / "src" / "integration" / "jni" / "libatj_jni.so"
 
 
@@ -18,3 +19,10 @@ def reference_lib():
     if not REF_LIB.exists():
         pytest.skip(f"build the project first: {REF_LIB} missing")
     return REF_LIB
+
+
+@pytest.fixture(scope="session")
+def decode_lib():
+    if not DECODE_LIB.exists():
+        pytest.skip(f"build the project first: {DECODE_LIB} missing")
+    return DECODE_LIB
