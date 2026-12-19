@@ -9,6 +9,7 @@ target_compile_options(atj_binarize PRIVATE $<$<COMPILE_LANGUAGE:CUDA>:-Xcompile
 add_library(atj_custom_detector SHARED custom_detector.cpp quad_extract.cpp)
 target_include_directories(atj_custom_detector PRIVATE ${CMAKE_CURRENT_SOURCE_DIR})
 target_link_libraries(atj_custom_detector PRIVATE atj_interface atj_custom atj_binarize)
+target_compile_options(atj_custom_detector PRIVATE $<$<CXX_COMPILER_ID:GNU>:-Wno-free-nonheap-object>)
 set_target_properties(atj_custom_detector PROPERTIES
   BUILD_RPATH "$ORIGIN"
   INSTALL_RPATH "$ORIGIN")
