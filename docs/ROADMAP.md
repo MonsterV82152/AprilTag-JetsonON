@@ -9,10 +9,10 @@ with milestones and current status.
 |---|---|---|---|
 | 1 — Detector | [detector-roadmap.md](detector-roadmap.md) | Replay harness, 971 baseline, custom GPU detector | M0 done; M1/M2 in progress |
 | 2 — Integration | [phase-2-integration.md](phase-2-integration.md) | PhotonVision fork, JNI bridge, 4-camera config, NT contract | I0 done; schemas drafted |
-| 3 — Fusion | [phase-3-fusion.md](phase-3-fusion.md) | Per-camera multi-tag pose, covariance, temporal/cross-camera fusion | F0 done |
+| 3 — Fusion | [phase-3-fusion.md](phase-3-fusion.md) | Per-camera multi-tag pose, covariance, temporal/cross-camera fusion | F0/F1 done |
 
 Verification: `./dev/dev.sh cmake --build build && ./dev/dev.sh python3 -m pytest tests -q`
-(10 tests: harness, JNI bridge, fusion).
+(11 tests: harness, JNI bridge, fusion, end-to-end field simulation).
 
 ## Working agreement
 
