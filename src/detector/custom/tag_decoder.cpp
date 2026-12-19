@@ -77,20 +77,8 @@ float sample_bilinear(const uint8_t* gray, int w, int h, double x, double y) {
                               (v01 * (1.0 - fx) + v11 * fx) * fy);
 }
 
-bool decode_with_shift(const uint8_t* gray, int w, int h,
-                       const float* corners8, int shift, int max_hamming,
-                       atj_decode_result* out) {
-    double dst[4][2];
-    for (int i = 0; i < 4; ++i) {
-        int j = (i + shift) & 3;
-        dst[i][0] = corners8[2 * j];
-        dst[i][1] = corners8[2 * j + 1];
-    }
-    static const double src[4][2] = {{0, 0}, {8, 0}, {8, 8}, {0, 8}};
-    double H[3][3];
-    if (!solve_homography(src, dst, H)) return false;
-
-    float val[8][8];
+bool sample_grid(const uint8_t* gray, int w, int h, const double H[3][3],
+                 float val[8][8]) {
     for (int r = 0; r < 8; ++r) {
         for (int c = 0; c < 8; ++c) {
             double gx = c + 0.5;
@@ -100,6 +88,33 @@ bool decode_with_shift(const uint8_t* gray, int w, int h,
             double px = (H[0][0] * gx + H[0][1] * gy + H[0][2]) / denom;
             double py = (H[1][0] * gx + H[1][1] * gy + H[1][2]) / denom;
             val[r][c] = sample_bilinear(gray, w, h, px, py);
+        }
+    }
+    return true;
+}
+
+bool decode_grid(const float base[8][8], int shift, int max_hamming,
+                 atj_decode_result* out) {
+    // Reordering the quad corners by `shift` is equivalent to rotating the
+    // sampled 8x8 grid: val_shift[r][c] = base[src_r][src_c].
+    float val[8][8];
+    for (int r = 0; r < 8; ++r) {
+        for (int c = 0; c < 8; ++c) {
+            int sr, sc;
+            if (shift == 0) {
+                sr = r;
+                sc = c;
+            } else if (shift == 1) {
+                sr = c;
+                sc = 7 - r;
+            } else if (shift == 2) {
+                sr = 7 - r;
+                sc = 7 - c;
+            } else {
+                sr = 7 - c;
+                sc = r;
+            }
+            val[r][c] = base[sr][sc];
         }
     }
     float lo = 1e9f, hi = -1e9f;
@@ -161,6 +176,17 @@ extern "C" int atj_decode_tag(const uint8_t* gray, int width, int height,
     out->decision_margin = 0.0f;
     if (!gray || !corners8 || width <= 0 || height <= 0) return 0;
 
+    double dst[4][2];
+    for (int i = 0; i < 4; ++i) {
+        dst[i][0] = corners8[2 * i];
+        dst[i][1] = corners8[2 * i + 1];
+    }
+    static const double src[4][2] = {{0, 0}, {8, 0}, {8, 8}, {0, 8}};
+    double H[3][3];
+    if (!solve_homography(src, dst, H)) return 0;
+    float base[8][8];
+    if (!sample_grid(gray, width, height, H, base)) return 0;
+
     atj_decode_result best;
     best.ok = 0;
     best.id = -1;
@@ -169,8 +195,7 @@ extern "C" int atj_decode_tag(const uint8_t* gray, int width, int height,
     best.decision_margin = 0.0f;
     for (int s = 0; s < 4; ++s) {
         atj_decode_result r;
-        if (!decode_with_shift(gray, width, height, corners8, s, max_hamming, &r))
-            continue;
+        if (!decode_grid(base, s, max_hamming, &r)) continue;
         if (r.hamming < best.hamming) best = r;
     }
     if (best.hamming > max_hamming) return 0;

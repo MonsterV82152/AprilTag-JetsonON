@@ -48,6 +48,17 @@ std::vector<Pt> convex_hull(std::vector<Pt> pts) {
     return hull;
 }
 
+double polygon_area_pts(const std::vector<Pt>& p) {
+    long long s = 0;
+    const size_t n = p.size();
+    for (size_t i = 0; i < n; ++i) {
+        const Pt& a = p[i];
+        const Pt& b = p[(i + 1) % n];
+        s += (long long)a.x * b.y - (long long)b.x * a.y;
+    }
+    return std::fabs((double)s) * 0.5;
+}
+
 double polygon_area(const float* c, int n) {
     double a = 0.0;
     for (int i = 0; i < n; ++i) {
@@ -91,7 +102,7 @@ Line fit_edge(const uint8_t* gray, int w, int h, float x0, float y0, float x1,
     double ux = dx / len, uy = dy / len;
     double nx = -uy, ny = ux;
 
-    const int N = 9;
+    const int N = 7;
     double sum_w = 0.0, cx = 0.0, cy = 0.0;
     double pxx = 0.0, pxy = 0.0, pyy = 0.0;
     int used = 0;
@@ -101,9 +112,9 @@ Line fit_edge(const uint8_t* gray, int w, int h, float x0, float y0, float x1,
         double qy = y0 + t * dy;
 
         double best_s = 0.0, best_g = -1.0;
-        double gm[13];
-        for (int k = 0; k < 13; ++k) {
-            double s = -1.5 + 0.25 * k;
+        double gm[7];  // s = -1.5 .. 1.5 step 0.5
+        for (int k = 0; k < 7; ++k) {
+            double s = -1.5 + 0.5 * k;
             double sx = qx + nx * s;
             double sy = qy + ny * s;
             double gx = 0.5 * (sample_gray(gray, w, h, sx + 1.0, sy) -
@@ -118,9 +129,9 @@ Line fit_edge(const uint8_t* gray, int w, int h, float x0, float y0, float x1,
             }
         }
         if (best_g < 6.0) continue;
-        int kbest = (int)std::lround((best_s + 1.5) / 0.25);
+        int kbest = (int)std::lround((best_s + 1.5) / 0.5);
         double off = 0.0;
-        if (kbest > 0 && kbest < 12) {
+        if (kbest > 0 && kbest < 6) {
             double g0 = gm[kbest - 1], g1 = gm[kbest], g2 = gm[kbest + 1];
             double denom = g0 - 2.0 * g1 + g2;
             if (std::fabs(denom) > 1e-9) {
@@ -129,7 +140,7 @@ Line fit_edge(const uint8_t* gray, int w, int h, float x0, float y0, float x1,
                 if (off < -0.5) off = -0.5;
             }
         }
-        double s_ref = best_s + 0.25 * off;
+        double s_ref = best_s + 0.5 * off;
         double px = qx + nx * s_ref;
         double py = qy + ny * s_ref;
         double wgt = best_g;
@@ -260,6 +271,7 @@ std::vector<QuadCandidate> extract_quads(const uint32_t* labels,
     }
     std::vector<int32_t> slot(n + 1, kUnassigned);
     std::vector<std::vector<Pt>> comps;
+    std::vector<int> bb_minx, bb_maxx, bb_miny, bb_maxy;
     for (int y = 0; y < height; ++y) {
         for (int x = 0; x < width; ++x) {
             size_t idx = (size_t)y * width + x;
@@ -269,14 +281,29 @@ std::vector<QuadCandidate> extract_quads(const uint32_t* labels,
             if (s == kUnassigned) {
                 s = (int32_t)comps.size();
                 comps.emplace_back();
+                bb_minx.push_back(x);
+                bb_maxx.push_back(x);
+                bb_miny.push_back(y);
+                bb_maxy.push_back(y);
+            } else {
+                if (x < bb_minx[s]) bb_minx[s] = x;
+                if (x > bb_maxx[s]) bb_maxx[s] = x;
+                if (y < bb_miny[s]) bb_miny[s] = y;
+                if (y > bb_maxy[s]) bb_maxy[s] = y;
             }
             comps[s].push_back({x, y});
         }
     }
 
-    for (const auto& pts : comps) {
+    for (size_t ci = 0; ci < comps.size(); ++ci) {
+        double bbox_area =
+            (double)(bb_maxx[ci] - bb_minx[ci] + 1) *
+            (double)(bb_maxy[ci] - bb_miny[ci] + 1);
+        if (bbox_area < min_area) continue;
+        const auto& pts = comps[ci];
         std::vector<Pt> hull = convex_hull(pts);
         if (hull.size() < 4) continue;
+        if (polygon_area_pts(hull) < min_area) continue;
         std::vector<Pt> quad = quad_from_hull(hull);
         QuadCandidate q{};
         for (int i = 0; i < 4; ++i) {

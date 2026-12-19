@@ -19,10 +19,10 @@ Conditions:
 
 | condition | tags | custom recall | custom false IDs | custom corner px | custom ms | ref recall | ref corner px | ref ms |
 |---|---|---|---|---|---|---|---|---|
-| baseline | 26 | 1.000 | 0 | 0.35 | 1.64 | 1.000 | 1.09 | 2.04 |
-| far | 16 | 0.875 | 0 | 1.06 | 1.16 | 0.750 | 1.09 | 1.50 |
-| noisy | 26 | 1.000 | 0 | 0.39 | 12.99 | 1.000 | 1.07 | 9.49 |
-| blur | 26 | 1.000 | 0 | 0.35 | 1.19 | 0.885 | 1.20 | 0.77 |
+| baseline | 26 | 1.000 | 0 | 0.30 | 1.40 | 1.000 | 1.09 | 2.04 |
+| far | 16 | 0.875 | 0 | 1.07 | 1.16 | 0.750 | 1.09 | 1.50 |
+| noisy | 26 | 1.000 | 0 | 0.32 | 8.09 | 1.000 | 1.07 | 9.49 |
+| blur | 26 | 1.000 | 0 | 0.26 | 1.20 | 0.885 | 1.20 | 0.77 |
 
 ## Observations
 
@@ -33,10 +33,12 @@ Conditions:
   hull quad and fall back to decoding it when the refined corners fail (`approx_corners`).
   Far recall is now 0.875, above the reference's 0.750; corner error on those recovered
   tags is naturally higher (~1 px) since they use the unrefined corners.
-- **Noisy latency spike (12 ms):** heavy Gaussian noise creates dense binary speckle,
-  increasing component/hull work (and CCL convergence). Pre-filtering or tightening the
-  adaptive threshold constant for noisy frames should bring this down; not a bottleneck
-  on clean field images but worth addressing.
+- **Noisy latency:** was 12–13 ms because hundreds of noise candidates each paid for
+  9-sample × 13-probe edge refinement (272 candidates → ~13 ms). Pre-filters (bbox/hull
+  area before quad search) plus a 7-sample edge fit with a 0.5 px gradient probe step
+  (parabolic sub-pixel peak) cut noisy latency to ~8 ms while keeping 0.3 px corner
+  accuracy. Decoding now samples the 8×8 grid once per quad and rotates the sampled grid
+  for the 4 corner orientations (tests cover all 587 IDs and all shifts).
 
 Reproduce:
 
