@@ -285,6 +285,7 @@ std::vector<QuadCandidate> extract_quads(const uint32_t* labels,
         }
         double area0 = polygon_area(q.corners, 4);
         if (area0 < min_area || area0 > max_area) continue;
+        for (int i = 0; i < 8; ++i) q.approx_corners[i] = q.corners[i];
         if (gray) refine_quad(gray, width, height, q.corners);
         double area = polygon_area(q.corners, 4);
         if (area < min_area || area > max_area) continue;

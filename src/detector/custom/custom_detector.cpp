@@ -70,34 +70,38 @@ extern "C" void atj_detect(atj_detector* d, const atj_frame* frame,
 
     for (const auto& cand : candidates) {
         bool decoded = false;
-        for (int winding = 0; winding < 2 && !decoded; ++winding) {
-            float in_corners[8];
-            for (int i = 0; i < 4; ++i) {
-                int j = winding == 0 ? i : (4 - i) & 3;
-                in_corners[2 * i] = cand.corners[2 * j];
-                in_corners[2 * i + 1] = cand.corners[2 * j + 1];
+        const float* corner_sets[2] = {cand.corners, cand.approx_corners};
+        for (int cs = 0; cs < 2 && !decoded; ++cs) {
+            for (int winding = 0; winding < 2 && !decoded; ++winding) {
+                const float* src_c = corner_sets[cs];
+                float in_corners[8];
+                for (int i = 0; i < 4; ++i) {
+                    int j = winding == 0 ? i : (4 - i) & 3;
+                    in_corners[2 * i] = src_c[2 * j];
+                    in_corners[2 * i + 1] = src_c[2 * j + 1];
+                }
+                atj_decode_result dr;
+                if (!atj_decode_tag(frame->gray, w, h, in_corners, d->max_hamming,
+                                    &dr))
+                    continue;
+                Hit hit{};
+                hit.id = dr.id;
+                hit.margin = dr.decision_margin;
+                hit.hamming = (uint8_t)dr.hamming;
+                for (int i = 0; i < 4; ++i) {
+                    int j = (i + dr.corner_shift) & 3;
+                    hit.corners[2 * i] = in_corners[2 * j];
+                    hit.corners[2 * i + 1] = in_corners[2 * j + 1];
+                }
+                auto it = best_by_id.find(hit.id);
+                if (it == best_by_id.end() ||
+                    hit.hamming < it->second.hamming ||
+                    (hit.hamming == it->second.hamming &&
+                     hit.margin > it->second.margin)) {
+                    best_by_id[hit.id] = hit;
+                }
+                decoded = true;
             }
-            atj_decode_result dr;
-            if (!atj_decode_tag(frame->gray, w, h, in_corners, d->max_hamming,
-                                &dr))
-                continue;
-            Hit hit{};
-            hit.id = dr.id;
-            hit.margin = dr.decision_margin;
-            hit.hamming = (uint8_t)dr.hamming;
-            for (int i = 0; i < 4; ++i) {
-                int j = (i + dr.corner_shift) & 3;
-                hit.corners[2 * i] = in_corners[2 * j];
-                hit.corners[2 * i + 1] = in_corners[2 * j + 1];
-            }
-            auto it = best_by_id.find(hit.id);
-            if (it == best_by_id.end() ||
-                hit.hamming < it->second.hamming ||
-                (hit.hamming == it->second.hamming &&
-                 hit.margin > it->second.margin)) {
-                best_by_id[hit.id] = hit;
-            }
-            decoded = true;
         }
     }
 

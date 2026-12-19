@@ -6,7 +6,8 @@
 namespace atj_custom {
 
 struct QuadCandidate {
-    float corners[8];  // 4 (x, y) image points in cyclic order
+    float corners[8];         // 4 (x, y) image points in cyclic order (refined)
+    float approx_corners[8];  // corners before sub-pixel refinement
     float area;
 };
 

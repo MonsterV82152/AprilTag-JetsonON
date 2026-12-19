@@ -19,20 +19,21 @@ Conditions:
 
 | condition | tags | custom recall | custom false IDs | custom corner px | custom ms | ref recall | ref corner px | ref ms |
 |---|---|---|---|---|---|---|---|---|
-| baseline | 26 | 1.000 | 0 | 0.35 | 1.35 | 1.000 | 1.09 | 2.04 |
-| far | 16 | 0.625 | 0 | 1.03 | 1.09 | 0.750 | 1.09 | 1.50 |
-| noisy | 26 | 1.000 | 0 | 0.39 | 11.47 | 1.000 | 1.07 | 9.49 |
-| blur | 26 | 1.000 | 0 | 0.35 | 1.14 | 0.885 | 1.20 | 0.77 |
+| baseline | 26 | 1.000 | 0 | 0.35 | 1.64 | 1.000 | 1.09 | 2.04 |
+| far | 16 | 0.875 | 0 | 1.06 | 1.16 | 0.750 | 1.09 | 1.50 |
+| noisy | 26 | 1.000 | 0 | 0.39 | 12.99 | 1.000 | 1.07 | 9.49 |
+| blur | 26 | 1.000 | 0 | 0.35 | 1.19 | 0.885 | 1.20 | 0.77 |
 
 ## Observations
 
 - Custom detector has ~3× lower corner error and better blur recall; no false IDs in
   any condition.
-- **Far-range weakness:** custom recall is lower than reference (0.625 vs 0.750) on
-  ~15–20 px tags. Likely the fixed adaptive-threshold window (radius 7) relative to tag
-  size washes out the 6×6 cell pattern; tuning a smaller window for small tags is the
-  next improvement.
-- **Noisy latency spike (11 ms):** heavy Gaussian noise creates dense binary speckle,
+- **Far range:** initially 0.625 on ~15–20 px tags. Cause: sub-pixel edge-fit refinement
+  can shift a corner ~2 px on tiny tags, breaking decode. Fix: keep the pre-refinement
+  hull quad and fall back to decoding it when the refined corners fail (`approx_corners`).
+  Far recall is now 0.875, above the reference's 0.750; corner error on those recovered
+  tags is naturally higher (~1 px) since they use the unrefined corners.
+- **Noisy latency spike (12 ms):** heavy Gaussian noise creates dense binary speckle,
   increasing component/hull work (and CCL convergence). Pre-filtering or tightening the
   adaptive threshold constant for noisy frames should bring this down; not a bottleneck
   on clean field images but worth addressing.
