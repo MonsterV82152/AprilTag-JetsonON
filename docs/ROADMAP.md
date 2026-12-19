@@ -12,9 +12,9 @@ with milestones and current status.
 | 3 — Fusion | [phase-3-fusion.md](phase-3-fusion.md) | Per-camera multi-tag pose, covariance, temporal/cross-camera fusion | F0–F3 done |
 
 Verification: `./dev/dev.sh cmake --build build && ./dev/dev.sh python3 -m pytest tests -q`
-(30 tests: harness, JNI bridge, fusion, field simulation, custom tag decoder/detector,
+(31 tests: harness, JNI bridge, fusion, field simulation, custom tag decoder/detector,
 component labeling parity, config + extrinsic check, odometry stream, fusion service,
-NetworkTables adapter).
+NetworkTables adapter, detector eval matrix).
 
 ## Working agreement
 

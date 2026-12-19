@@ -101,6 +101,11 @@ Both the development loop and the regression test:
 5. **Sub-pixel refinement.** Better corner estimates directly reduce pose noise; NAPA claims
    ~5x more accurate corners than AprilTag 3 defaults.
 
+## Benchmarks
+
+Synthetic condition matrix (baseline / far / noisy / blur), custom vs reference:
+see [benchmarks.md](benchmarks.md).
+
 ## Milestones
 
 | # | Milestone | Done when | Status |

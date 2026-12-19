@@ -250,13 +250,21 @@ std::vector<QuadCandidate> extract_quads(const uint32_t* labels,
     const int32_t kUnassigned = -1;
 
     // Group pixels by label. Labels are sparse canonical ids in [1, n].
+    // First count pixels per label so tiny noise blobs are ignored without
+    // allocating a vector per component.
+    const int32_t kMinPixels = 12;
+    std::vector<int32_t> count(n + 1, 0);
+    for (size_t idx = 0; idx < n; ++idx) {
+        uint32_t lb = labels[idx];
+        if (lb != 0 && lb <= n) ++count[lb];
+    }
     std::vector<int32_t> slot(n + 1, kUnassigned);
     std::vector<std::vector<Pt>> comps;
     for (int y = 0; y < height; ++y) {
         for (int x = 0; x < width; ++x) {
             size_t idx = (size_t)y * width + x;
             uint32_t lb = labels[idx];
-            if (lb == 0 || lb > n) continue;
+            if (lb == 0 || lb > n || count[lb] < kMinPixels) continue;
             int32_t& s = slot[lb];
             if (s == kUnassigned) {
                 s = (int32_t)comps.size();
@@ -267,7 +275,6 @@ std::vector<QuadCandidate> extract_quads(const uint32_t* labels,
     }
 
     for (const auto& pts : comps) {
-        if (pts.size() < 12) continue;
         std::vector<Pt> hull = convex_hull(pts);
         if (hull.size() < 4) continue;
         std::vector<Pt> quad = quad_from_hull(hull);
