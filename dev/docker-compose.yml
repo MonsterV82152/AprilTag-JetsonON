@@ -1,0 +1,12 @@
+services:
+  dev:
+    build:
+      context: ./docker
+    image: atj-dev:cuda12.6
+    gpus: all
+    volumes:
+      - ../..:/work
+    working_dir: /work
+    stdin_open: true
+    tty: true
+    command: bash

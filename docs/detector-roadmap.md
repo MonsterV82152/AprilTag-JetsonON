@@ -8,7 +8,7 @@ both behind one plugin contract.
 
 The detector is a shared library with a C ABI (JNI-compatible, callable from the
 PhotonVision fork and from standalone replay tools). It knows nothing about cameras,
-NetworkTables, or the UI.
+NetworkTables, or the UI. The contract header lives in `include/atj/atj.h`.
 
 ```c
 typedef struct {
