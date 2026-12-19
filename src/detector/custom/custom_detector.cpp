@@ -1,6 +1,7 @@
 #include <atj/atj.h>
 
 #include "binarize.h"
+#include "cc_label.h"
 #include "quad_extract.h"
 #include "tag_decoder.h"
 
@@ -48,17 +49,22 @@ extern "C" void atj_detect(atj_detector* d, const atj_frame* frame,
     const int w = frame->width;
     const int h = frame->height;
     std::vector<uint8_t> binary((size_t)w * h);
+    std::vector<uint32_t> labels((size_t)w * h);
+    int ncomp = 0;
     try {
         atj_custom::adaptive_binarize(frame->gray, w, h, d->radius, d->thresh_c,
                                       binary.data());
+        ncomp = atj_custom::label_components_gpu(binary.data(), w, h,
+                                                 labels.data());
     } catch (...) {
         return;
     }
+    if (ncomp <= 0) return;
 
     const double min_area = 81.0;
     const double max_area = 0.5 * (double)w * h;
     const std::vector<atj_custom::QuadCandidate> candidates =
-        atj_custom::extract_quads(binary.data(), frame->gray, w, h, min_area,
+        atj_custom::extract_quads(labels.data(), frame->gray, w, h, min_area,
                                   max_area);
     std::map<int, Hit> best_by_id;
 

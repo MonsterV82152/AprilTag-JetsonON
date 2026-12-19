@@ -91,7 +91,6 @@ Line fit_edge(const uint8_t* gray, int w, int h, float x0, float y0, float x1,
     double ux = dx / len, uy = dy / len;
     double nx = -uy, ny = ux;
 
-    // Collect gradient-peak points along the approximated edge.
     const int N = 9;
     double sum_w = 0.0, cx = 0.0, cy = 0.0;
     double pxx = 0.0, pxy = 0.0, pyy = 0.0;
@@ -102,7 +101,7 @@ Line fit_edge(const uint8_t* gray, int w, int h, float x0, float y0, float x1,
         double qy = y0 + t * dy;
 
         double best_s = 0.0, best_g = -1.0;
-        double gm[13];  // s = -1.5 .. 1.5 step 0.25
+        double gm[13];
         for (int k = 0; k < 13; ++k) {
             double s = -1.5 + 0.25 * k;
             double sx = qx + nx * s;
@@ -148,7 +147,6 @@ Line fit_edge(const uint8_t* gray, int w, int h, float x0, float y0, float x1,
     double cxx = pxx / sum_w - cx * cx;
     double cxy = pxy / sum_w - cx * cy;
     double cyy = pyy / sum_w - cy * cy;
-    // Normal direction = eigenvector of the smallest eigenvalue of covariance.
     double theta = 0.5 * std::atan2(2.0 * cxy, cxx - cyy);
     double dirx = std::cos(theta), diry = std::sin(theta);
     line.nx = -diry;
@@ -182,7 +180,7 @@ void refine_quad(const uint8_t* gray, int w, int h, float corners[8]) {
         if (!intersect(edges[prev], edges[i], x, y)) continue;
         double dx = x - corners[2 * i];
         double dy = y - corners[2 * i + 1];
-        if (dx * dx + dy * dy > 9.0) continue;  // reject wild intersections
+        if (dx * dx + dy * dy > 9.0) continue;
         out[2 * i] = (float)x;
         out[2 * i + 1] = (float)y;
     }
@@ -191,85 +189,63 @@ void refine_quad(const uint8_t* gray, int w, int h, float corners[8]) {
 
 }  // namespace
 
-std::vector<QuadCandidate> extract_quads(const uint8_t* binary,
+std::vector<QuadCandidate> extract_quads(const uint32_t* labels,
                                          const uint8_t* gray, int width,
                                          int height, double min_area,
                                          double max_area) {
     std::vector<QuadCandidate> out;
-    if (!binary || width <= 0 || height <= 0) return out;
+    if (!labels || width <= 0 || height <= 0) return out;
     const size_t n = (size_t)width * height;
-    std::vector<uint8_t> visited(n, 0);
-    std::vector<int> stack;
-    std::vector<Pt> pts;
-    stack.reserve(1024);
+    const int32_t kUnassigned = -1;
 
+    // Group pixels by label. Labels are sparse canonical ids in [1, n].
+    std::vector<int32_t> slot(n + 1, kUnassigned);
+    std::vector<std::vector<Pt>> comps;
     for (int y = 0; y < height; ++y) {
         for (int x = 0; x < width; ++x) {
-            int idx = y * width + x;
-            if (!binary[idx] || visited[idx]) continue;
-
-            pts.clear();
-            stack.clear();
-            stack.push_back(idx);
-            visited[idx] = 1;
-            while (!stack.empty()) {
-                int cur = stack.back();
-                stack.pop_back();
-                int px = cur % width;
-                int py = cur / width;
-                pts.push_back({px, py});
-                for (int dy = -1; dy <= 1; ++dy) {
-                    for (int dx = -1; dx <= 1; ++dx) {
-                        if (dx == 0 && dy == 0) continue;
-                        int qx = px + dx, qy = py + dy;
-                        if (qx < 0 || qy < 0 || qx >= width || qy >= height)
-                            continue;
-                        int qidx = qy * width + qx;
-                        if (binary[qidx] && !visited[qidx]) {
-                            visited[qidx] = 1;
-                            stack.push_back(qidx);
-                        }
-                    }
-                }
+            size_t idx = (size_t)y * width + x;
+            uint32_t lb = labels[idx];
+            if (lb == 0 || lb > n) continue;
+            int32_t& s = slot[lb];
+            if (s == kUnassigned) {
+                s = (int32_t)comps.size();
+                comps.emplace_back();
             }
-            if (pts.size() < 12) continue;
-
-            std::vector<Pt> hull = convex_hull(pts);
-            if (hull.size() < 4) continue;
-
-            // Simplify the hull to a quadrilateral by removing the vertex
-            // with the smallest ear area until four remain.
-            while (hull.size() > 4) {
-                size_t best_i = 0;
-                long long best_a = -1;
-                for (size_t i = 0; i < hull.size(); ++i) {
-                    const Pt& a = hull[(i + hull.size() - 1) % hull.size()];
-                    const Pt& b = hull[i];
-                    const Pt& c = hull[(i + 1) % hull.size()];
-                    long long ar = std::llabs(cross(a, b, c));
-                    if (best_a < 0 || ar < best_a) {
-                        best_a = ar;
-                        best_i = i;
-                    }
-                }
-                hull.erase(hull.begin() + best_i);
-            }
-
-            QuadCandidate q{};
-            q.corners[0] = (float)hull[0].x;
-            q.corners[1] = (float)hull[0].y;
-            for (int i = 0; i < 4; ++i) {
-                q.corners[2 * i] = (float)hull[i].x;
-                q.corners[2 * i + 1] = (float)hull[i].y;
-            }
-            double area0 = polygon_area(q.corners, 4);
-            if (area0 < min_area || area0 > max_area) continue;
-            if (gray) refine_quad(gray, width, height, q.corners);
-            double area = polygon_area(q.corners, 4);
-            if (area < min_area || area > max_area) continue;
-            q.area = (float)area;
-            out.push_back(q);
+            comps[s].push_back({x, y});
         }
+    }
+
+    for (const auto& pts : comps) {
+        if (pts.size() < 12) continue;
+        std::vector<Pt> hull = convex_hull(pts);
+        if (hull.size() < 4) continue;
+        while (hull.size() > 4) {
+            size_t best_i = 0;
+            long long best_a = -1;
+            for (size_t i = 0; i < hull.size(); ++i) {
+                const Pt& a = hull[(i + hull.size() - 1) % hull.size()];
+                const Pt& b = hull[i];
+                const Pt& c = hull[(i + 1) % hull.size()];
+                long long ar = std::llabs(cross(a, b, c));
+                if (best_a < 0 || ar < best_a) {
+                    best_a = ar;
+                    best_i = i;
+                }
+            }
+            hull.erase(hull.begin() + best_i);
+        }
+        QuadCandidate q{};
+        for (int i = 0; i < 4; ++i) {
+            q.corners[2 * i] = (float)hull[i].x;
+            q.corners[2 * i + 1] = (float)hull[i].y;
+        }
+        double area0 = polygon_area(q.corners, 4);
+        if (area0 < min_area || area0 > max_area) continue;
+        if (gray) refine_quad(gray, width, height, q.corners);
+        double area = polygon_area(q.corners, 4);
+        if (area < min_area || area > max_area) continue;
+        q.area = (float)area;
+        out.push_back(q);
     }
     return out;
 }

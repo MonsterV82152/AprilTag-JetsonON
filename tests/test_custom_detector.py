@@ -18,6 +18,17 @@ def test_adaptive_binarize_matches_cpu():
     assert "PASS" in run.stdout
 
 
+def test_component_labeling_matches_cpu():
+    exe = ROOT / "build" / "tools" / "cc_label_test"
+    if not exe.exists():
+        import pytest
+
+        pytest.skip("build the project first: cc_label_test missing")
+    run = subprocess.run([str(exe)], capture_output=True, text=True)
+    assert run.returncode == 0, run.stdout + run.stderr
+    assert "PASS" in run.stdout
+
+
 def test_custom_detector_on_synthetic_dataset(tmp_path, custom_detector_lib):
     ds = tmp_path / "ds"
     labels_path = generate_dataset(
