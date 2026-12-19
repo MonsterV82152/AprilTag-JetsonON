@@ -49,11 +49,15 @@ def test_odometry_fusion_advances_state_and_skips_bad_packets():
     # stale / duplicate packet
     assert not odom.ingest(t - 0.01, 1.0, 0.0, 0.0)
     assert not odom.ingest(t, 1.0, 0.0, 0.0)
-    # non-finite and oversized gap
+    # non-finite packet skipped
     assert not odom.ingest(t + 0.02, float("nan"), 0.0, 0.0)
-    assert not odom.ingest(t + 2.0, 1.0, 0.0, 0.0)
-    assert odom.skipped == 4
+    assert odom.skipped == 3
     assert odom.time == pytest.approx(t)
+    # oversized gap resyncs with the last known velocity (1 m/s for 2 s)
+    assert odom.ingest(t + 2.0, 1.0, 0.0, 0.0)
+    assert odom.resyncs == 1
+    assert odom.time == pytest.approx(t + 2.0)
+    assert odom.state[0] == pytest.approx(3.0)
 
 
 def test_motion_udp_loopback():

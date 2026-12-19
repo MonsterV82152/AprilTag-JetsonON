@@ -19,7 +19,8 @@ run on an x86_64 host with an NVIDIA GPU. No host `nvcc` or system-wide installs
 ```
 
 The container image (`atj-dev:cuda12.6`) is built on first use; rebuild with
-`docker compose -f dev/docker-compose.yml build`.
+`docker compose -f dev/docker-compose.yml build`. It includes Python OpenCV/NumPy/pytest
+and `pyntcore` (NT4 bindings) for the fusion service adapter.
 
 ## What you can develop without a Jetson
 

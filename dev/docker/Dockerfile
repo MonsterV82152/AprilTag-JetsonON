@@ -20,5 +20,8 @@ RUN apt-get update && apt-get install -y --no-install-recommends \
         openjdk-21-jdk-headless \
     && rm -rf /var/lib/apt/lists/*
 
+# NetworkTables (NT4) Python bindings for the fusion service adapter.
+RUN pip install --break-system-packages --no-cache-dir pyntcore==2026.2.2
+
 WORKDIR /work
 CMD ["bash"]
