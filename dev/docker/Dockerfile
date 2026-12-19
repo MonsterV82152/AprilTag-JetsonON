@@ -14,6 +14,10 @@ RUN apt-get update && apt-get install -y --no-install-recommends \
         libjpeg-dev \
         python3 \
         python3-pip \
+        python3-numpy \
+        python3-opencv \
+        python3-pytest \
+        openjdk-21-jdk-headless \
     && rm -rf /var/lib/apt/lists/*
 
 WORKDIR /work

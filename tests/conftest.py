@@ -1,0 +1,20 @@
+import sys
+from pathlib import Path
+
+import pytest
+
+ROOT = Path(__file__).resolve().parents[1]
+TOOLS = ROOT / "tools"
+for _p in (str(TOOLS), str(ROOT)):
+    if _p not in sys.path:
+        sys.path.insert(0, _p)
+
+REF_LIB = ROOT / "build" / "src" / "detector" / "reference" / "libatj_reference.so"
+JNI_LIB = ROOT / "build" / "src" / "integration" / "jni" / "libatj_jni.so"
+
+
+@pytest.fixture(scope="session")
+def reference_lib():
+    if not REF_LIB.exists():
+        pytest.skip(f"build the project first: {REF_LIB} missing")
+    return REF_LIB

@@ -1,5 +1,9 @@
 # Detector roadmap
 
+**Status: M0 done; M1/M2 in progress.** Replay harness + synthetic dataset live in
+`tools/harness/`; reference detector plugin in `src/detector/reference/`; first custom GPU
+kernel in `src/detector/gpu/`.
+
 The current focus. Goal: a production-grade GPU AprilTag detector for the Jetson Orin Nano,
 with 971's CUDA detector as the safety baseline and a custom detector as the research track,
 both behind one plugin contract.
@@ -88,13 +92,13 @@ Both the development loop and the regression test:
 
 ## Milestones
 
-| # | Milestone | Done when |
-|---|-----------|-----------|
-| M0 | Replay harness + labeled dataset | Can record, replay, and score any detector on ≥2k frames |
-| M1 | 971 baseline measured | Full metrics table on the dataset; regression gate defined |
-| M2 | Custom detector v0 (sparse-grid CUDA) | Matches 971's recall at ≤ its latency on the dataset |
-| M3 | Beat the baseline | Better range or latency at equal recall/accuracy; tracking mode works |
-| M4 | Field integration | Behind PhotonVision via JNI; 4 cameras at 120 fps on the robot |
+| # | Milestone | Done when | Status |
+|---|-----------|-----------|--------|
+| M0 | Replay harness + labeled dataset | Can record, replay, and score any detector on ≥2k frames | harness/dataset/scorer built (`tools/harness/`), synthetic dataset supported; real-frame recording tool pending |
+| M1 | 971 baseline measured | Full metrics table on the dataset; regression gate defined | CPU reference plugin (`libatj_reference.so`) implemented + scored; 971 CUDA import pending |
+| M2 | Custom detector v0 (sparse-grid CUDA) | Matches 971's recall at ≤ its latency on the dataset | stage 1 (tile-contrast candidate kernel) done + tested (`sparse_grid.cu`); quad/decode pending |
+| M3 | Beat the baseline | Better range or latency at equal recall/accuracy; tracking mode works | planned |
+| M4 | Field integration | Behind PhotonVision via JNI; 4 cameras at 120 fps on the robot | planned |
 
 ## Known constraints
 
