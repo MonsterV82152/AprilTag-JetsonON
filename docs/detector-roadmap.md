@@ -96,7 +96,7 @@ Both the development loop and the regression test:
 |---|-----------|-----------|--------|
 | M0 | Replay harness + labeled dataset | Can record, replay, and score any detector on ≥2k frames | harness/dataset/scorer built (`tools/harness/`), synthetic dataset supported; real-frame recording tool pending |
 | M1 | 971 baseline measured | Full metrics table on the dataset; regression gate defined | CPU reference plugin (`libatj_reference.so`) implemented + scored; 971 CUDA import pending |
-| M2 | Custom detector v0 (sparse-grid CUDA) | Matches 971's recall at ≤ its latency on the dataset | stage 1 tile-contrast kernel (`sparse_grid.cu`) done; standalone tag36h11 decoder + codebook (`src/detector/custom/`) done and tested against all 587 IDs + reference detections; GPU quad extraction pending |
+| M2 | Custom detector v0 (sparse-grid CUDA) | Matches 971's recall at ≤ its latency on the dataset | v0 pipeline works end-to-end: CUDA adaptive binarize (`binarize.cu`, 0 mismatches vs CPU) + contour candidates + standalone decoder (`libatj_custom_detector.so`). Synthetic 640×480 set: 15/15 tags, 0 false IDs, 0.56 px mean corner error, ~2.4 ms/frame steady state (first call ~105 ms CUDA init). Remaining: replace CPU/OpenCV contour extraction with native GPU sparse-grid stage; benchmark vs 971 |
 | M3 | Beat the baseline | Better range or latency at equal recall/accuracy; tracking mode works | planned |
 | M4 | Field integration | Behind PhotonVision via JNI; 4 cameras at 120 fps on the robot | planned |
 
