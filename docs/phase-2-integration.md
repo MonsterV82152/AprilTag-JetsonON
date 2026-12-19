@@ -1,8 +1,11 @@
 # Phase 2 — PhotonVision integration
 
-**Status: I0 done; I1 schemas drafted.** JNI bridge (`libatj_jni.so` + Java
-`NativeDetector`) builds and passes a smoke test on a synthetic frame;
-`docs/schemas/robot_config.schema.json` and `docs/schemas/nt_topics.md` v0 exist.
+**Status: I0/I1 done.** JNI bridge (`libatj_jni.so` + Java `NativeDetector`) builds and
+passes a smoke test on a synthetic frame. Tooling in `tools/integration/`: config
+loader/validator (`config.py`, matching `docs/schemas/robot_config.schema.json`),
+default 4-camera config generator, and cross-camera extrinsic checker
+(`extrinsic_check.py`) — verified on simulated scenes, including detection of a
+0.5 m mount fault. NT topic schema: `docs/schemas/nt_topics.md`.
 
 ## Workstreams
 
@@ -60,7 +63,7 @@ A small JNI library (`libatj_jni.so`) wraps the `atj` C ABI for the Java vision 
 | # | Milestone | Done when | Status |
 |---|---|---|---|
 | I0 | Contracts + JNI bridge skeleton | JNI library builds; Java smoke test detects tags in a synthetic frame | done |
-| I1 | Config/calibration schemas + tooling | Robot config JSON schema, calibration loader, extrinsic check tool | schemas drafted; tooling pending |
+| I1 | Config/calibration schemas + tooling | Robot config JSON schema, calibration loader, extrinsic check tool | done |
 | I2 | PhotonVision fork with detector plugin | Fork builds on x86; pipeline selects native detector | planned |
 | I3 | Jetson build + camera pipeline | 4 cameras @120 fps, hardware decode, ms exposure | planned (**HW**) |
 | I4 | NT contract + robot-side test | Robot code receives poses with correct timestamps | planned |
