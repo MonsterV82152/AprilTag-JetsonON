@@ -31,11 +31,31 @@ NetworkTables adapter, detector eval matrix).
 
 ```
 include/atj/atj.h        detector plugin contract (C ABI)
-src/detector/reference/  CPU reference detector (OpenCV aruco) — M1 baseline stand-in
-src/detector/gpu/        custom CUDA detector (research track)
+src/detector/reference/  CPU reference detector (OpenCV aruco)
+src/detector/gpu/        CUDA tile-contrast kernel (sparse-grid stage 1)
+src/detector/custom/     custom CUDA detector + decoder (no OpenCV)
 src/integration/jni/     JNI bridge to PhotonVision
-tools/harness/           synthetic dataset, replay, scoring
-tools/fusion/            pose solver + filter prototype
-tests/                   pytest suites
-docs/                    research, architecture, phase roadmaps
+src/integration/java/    Java NativeDetector + smoke test
+tools/harness/           synthetic dataset, replay, scoring, eval matrix
+tools/fusion/            pose solver, filter, odometry, service, NT adapter
+tools/integration/       config validator, extrinsic check
+tools/custom_diag/       detector stage timings/candidate inspection
+tests/                   pytest suites (31 tests)
+docs/                    research, architecture, phase roadmaps, benchmarks, schemas
 ```
+
+## Next steps (hardware bring-up)
+
+Software development milestones are complete and verified on the dev container. The
+remaining roadmap items need hardware or large external-fork integration:
+
+1. **Jetson bring-up (I3/I4/I5, M4, F4):** flash JetPack 6.2.x on NVMe, MAXN SUPER,
+   `uvcvideo` bandwidth cap, 4x OV9281 @ 120 fps, NVJPG hardware decode, install the
+   PhotonVision fork + JNI detector, run the NT fusion service, bench/field validation.
+2. **PhotonVision fork (I2):** fork GPL-3.0 PhotonVision, add a selectable native
+   detector backend behind the existing AprilTag pipeline.
+3. **971 baseline port (M1):** vendor the Apache-2.0 `aos/frc/orin` detector core with a
+   standalone CMake shim, or build the aos tree on the Jetson; benchmark against the
+   custom detector.
+4. **Detector optimization (M2):** tiled/sparse-grid candidate generation, 1280×800
+   profiling on Orin, corner-covariance output.
