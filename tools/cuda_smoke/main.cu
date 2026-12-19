@@ -53,6 +53,9 @@ int main() {
     const int threads = 256;
     const int blocks = (N + threads - 1) / threads;
 
+    threshold_kernel<<<blocks, threads>>>(d_in, d_out, N, T);
+    CHECK(cudaDeviceSynchronize());
+
     CHECK(cudaEventRecord(start));
     threshold_kernel<<<blocks, threads>>>(d_in, d_out, N, T);
     CHECK(cudaEventRecord(stop));

@@ -5,7 +5,7 @@ services:
     image: atj-dev:cuda12.6
     gpus: all
     volumes:
-      - ../..:/work
+      - ..:/work
     working_dir: /work
     stdin_open: true
     tty: true
