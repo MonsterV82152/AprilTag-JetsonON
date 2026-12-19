@@ -96,7 +96,7 @@ Both the development loop and the regression test:
 |---|-----------|-----------|--------|
 | M0 | Replay harness + labeled dataset | Can record, replay, and score any detector on ≥2k frames | harness/dataset/scorer built (`tools/harness/`), synthetic dataset supported; real-frame recording tool pending |
 | M1 | 971 baseline measured | Full metrics table on the dataset; regression gate defined | CPU reference plugin (`libatj_reference.so`) implemented + scored; 971 CUDA import pending |
-| M2 | Custom detector v0 (sparse-grid CUDA) | Matches 971's recall at ≤ its latency on the dataset | stage 1 (tile-contrast candidate kernel) done + tested (`sparse_grid.cu`); quad/decode pending |
+| M2 | Custom detector v0 (sparse-grid CUDA) | Matches 971's recall at ≤ its latency on the dataset | stage 1 tile-contrast kernel (`sparse_grid.cu`) done; standalone tag36h11 decoder + codebook (`src/detector/custom/`) done and tested against all 587 IDs + reference detections; GPU quad extraction pending |
 | M3 | Beat the baseline | Better range or latency at equal recall/accuracy; tracking mode works | planned |
 | M4 | Field integration | Behind PhotonVision via JNI; 4 cameras at 120 fps on the robot | planned |
 

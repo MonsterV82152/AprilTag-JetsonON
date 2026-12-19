@@ -11,6 +11,9 @@ for _p in (str(TOOLS), str(ROOT)):
 
 REF_LIB = ROOT / "build" / "src" / "detector" / "reference" / "libatj_reference.so"
 DECODE_LIB = ROOT / "build" / "src" / "detector" / "custom" / "libatj_custom.so"
+CUSTOM_DETECTOR_LIB = (
+    ROOT / "build" / "src" / "detector" / "custom" / "libatj_custom_detector.so"
+)
 JNI_LIB = ROOT / "build" / "src" / "integration" / "jni" / "libatj_jni.so"
 
 
@@ -26,3 +29,10 @@ def decode_lib():
     if not DECODE_LIB.exists():
         pytest.skip(f"build the project first: {DECODE_LIB} missing")
     return DECODE_LIB
+
+
+@pytest.fixture(scope="session")
+def custom_detector_lib():
+    if not CUSTOM_DETECTOR_LIB.exists():
+        pytest.skip(f"build the project first: {CUSTOM_DETECTOR_LIB} missing")
+    return CUSTOM_DETECTOR_LIB
