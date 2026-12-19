@@ -187,6 +187,57 @@ void refine_quad(const uint8_t* gray, int w, int h, float corners[8]) {
     for (int i = 0; i < 8; ++i) corners[i] = out[i];
 }
 
+double quad_area(const Pt& a, const Pt& b, const Pt& c, const Pt& d) {
+    long long s = (long long)a.x * b.y - (long long)b.x * a.y +
+                  (long long)b.x * c.y - (long long)c.x * b.y +
+                  (long long)c.x * d.y - (long long)d.x * c.y +
+                  (long long)d.x * a.y - (long long)a.x * d.y;
+    return std::fabs((double)s) * 0.5;
+}
+
+// Pick the 4 hull vertices forming the largest-area quadrilateral. For small
+// hulls (typical for a marker) brute force over 4-subsets; fall back to
+// least-ear-area removal for large hulls.
+std::vector<Pt> quad_from_hull(const std::vector<Pt>& hull) {
+    const size_t n = hull.size();
+    if (n == 4) return hull;
+    if (n <= 20) {
+        size_t bi = 0, bj = 1, bk = 2, bl = 3;
+        double best = -1.0;
+        for (size_t i = 0; i < n; ++i)
+            for (size_t j = i + 1; j < n; ++j)
+                for (size_t k = j + 1; k < n; ++k)
+                    for (size_t l = k + 1; l < n; ++l) {
+                        double a = quad_area(hull[i], hull[j], hull[k], hull[l]);
+                        if (a > best) {
+                            best = a;
+                            bi = i;
+                            bj = j;
+                            bk = k;
+                            bl = l;
+                        }
+                    }
+        return {hull[bi], hull[bj], hull[bk], hull[bl]};
+    }
+    std::vector<Pt> h = hull;
+    while (h.size() > 4) {
+        size_t best_i = 0;
+        long long best_a = -1;
+        for (size_t i = 0; i < h.size(); ++i) {
+            const Pt& a = h[(i + h.size() - 1) % h.size()];
+            const Pt& b = h[i];
+            const Pt& c = h[(i + 1) % h.size()];
+            long long ar = std::llabs(cross(a, b, c));
+            if (best_a < 0 || ar < best_a) {
+                best_a = ar;
+                best_i = i;
+            }
+        }
+        h.erase(h.begin() + best_i);
+    }
+    return h;
+}
+
 }  // namespace
 
 std::vector<QuadCandidate> extract_quads(const uint32_t* labels,
@@ -219,25 +270,11 @@ std::vector<QuadCandidate> extract_quads(const uint32_t* labels,
         if (pts.size() < 12) continue;
         std::vector<Pt> hull = convex_hull(pts);
         if (hull.size() < 4) continue;
-        while (hull.size() > 4) {
-            size_t best_i = 0;
-            long long best_a = -1;
-            for (size_t i = 0; i < hull.size(); ++i) {
-                const Pt& a = hull[(i + hull.size() - 1) % hull.size()];
-                const Pt& b = hull[i];
-                const Pt& c = hull[(i + 1) % hull.size()];
-                long long ar = std::llabs(cross(a, b, c));
-                if (best_a < 0 || ar < best_a) {
-                    best_a = ar;
-                    best_i = i;
-                }
-            }
-            hull.erase(hull.begin() + best_i);
-        }
+        std::vector<Pt> quad = quad_from_hull(hull);
         QuadCandidate q{};
         for (int i = 0; i < 4; ++i) {
-            q.corners[2 * i] = (float)hull[i].x;
-            q.corners[2 * i + 1] = (float)hull[i].y;
+            q.corners[2 * i] = (float)quad[i].x;
+            q.corners[2 * i + 1] = (float)quad[i].y;
         }
         double area0 = polygon_area(q.corners, 4);
         if (area0 < min_area || area0 > max_area) continue;

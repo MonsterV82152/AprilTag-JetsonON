@@ -50,7 +50,18 @@ Rules:
 Austin Schuh's detector (`frc971/bos`, maintained in `RealtimeRoboticsGroup/aos`), as run by
 Spectrum 3847 and 4143. ~1.3–1.6 ms/frame at 1280x800 on the Orin Nano, CUDA-graph batched.
 This is the baseline to match, and the fallback if the research detector regresses.
-Verify its license before distributing.
+
+**Import assessment (this repo):**
+- `frc971/bos` has no license file/metadata and its top-level CMake requires WPILib, VPI,
+  Eigen, libuvc and ARM flags; the detector lives in `third_party/971apriltag` (uses absl,
+  CUB/Thrust, CUDA C++20).
+- `RealtimeRoboticsGroup/aos` is Apache-2.0 and carries the maintained detector in
+  `frc/orin` plus a Bazel `BUILD`. It depends on AOS event-loop code, flatbuffers,
+  WPILib's AprilTag C library and Eigen/OpenCV — not a drop-in x86 extraction.
+- Preferred path: vendor the Apache-2.0 `frc/orin` detector core (or its `frc971/bos`
+  equivalent) with a small standalone CMake shim (absl + WPILib AprilTag C lib + CUDA),
+  or build the full aos tree on the Jetson. Tracked as a separate task; the CPU reference
+  plugin (`libatj_reference.so`) and the custom detector cover evaluation meanwhile.
 
 ## Replay harness (first deliverable)
 
@@ -95,8 +106,8 @@ Both the development loop and the regression test:
 | # | Milestone | Done when | Status |
 |---|-----------|-----------|--------|
 | M0 | Replay harness + labeled dataset | Can record, replay, and score any detector on ≥2k frames | harness/dataset/scorer built (`tools/harness/`), synthetic dataset supported; real-frame recording tool pending |
-| M1 | 971 baseline measured | Full metrics table on the dataset; regression gate defined | CPU reference plugin (`libatj_reference.so`) implemented + scored; 971 CUDA import pending |
-| M2 | Custom detector v0 (sparse-grid CUDA) | Matches 971's recall at ≤ its latency on the dataset | v0 pipeline has no OpenCV dependency: CUDA adaptive binarize (`binarize.cu`) + native connected-components / convex-hull / quad simplification + gradient edge-line subpixel refinement (`quad_extract.cpp`) + standalone decoder. Synthetic 640×480 set: 14/15 tags (0.933), 0 false IDs, 0.72 px mean corner error, ~0.91 ms/frame steady state (first call ~100 ms CUDA init). Remaining: GPU sparse-grid candidate generation (currently full-frame GPU binarize + CPU component extraction); benchmark vs 971 |
+| M1 | 971 baseline measured | Full metrics table on the dataset; regression gate defined | CPU reference plugin (`libatj_reference.so`) implemented + scored; 971 import assessed (Apache-2.0 `aos/frc/orin` preferred; standalone port pending) |
+| M2 | Custom detector v0 (sparse-grid CUDA) | Matches 971's recall at ≤ its latency on the dataset | v0 pipeline, no OpenCV: CUDA adaptive binarize + CUDA 8-connected labeling (CPU-parity tested) + CPU convex-hull max-area quad selection + gradient edge-line subpixel refinement + standalone decoder (`tools/custom_diag` for inspection). Synthetic 640×480 set: 15/15 tags (1.000), 0 false IDs, 0.30 px mean corner error (p95 0.56); ~1.6 ms/frame at 640×480, ~4–5 ms at 1280×800 (steady state, desktop RTX 3060 Ti). Remaining: tiled/sparse-grid candidate stage, reduce CCL host-sync overhead, benchmark vs 971 |
 | M3 | Beat the baseline | Better range or latency at equal recall/accuracy; tracking mode works | planned |
 | M4 | Field integration | Behind PhotonVision via JNI; 4 cameras at 120 fps on the robot | planned |
 
