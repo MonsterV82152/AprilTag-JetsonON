@@ -280,6 +280,15 @@ std::vector<QuadCandidate> extract_quads(const uint32_t* labels,
             size_t idx = (size_t)y * width + x;
             uint32_t lb = labels[idx];
             if (lb == 0 || lb > n || count[lb] < kMinPixels) continue;
+            // Only boundary pixels matter for the convex hull.
+            bool boundary =
+                (x == 0 || y == 0 || x == width - 1 || y == height - 1);
+            if (!boundary) {
+                boundary = labels[idx - 1] != lb || labels[idx + 1] != lb ||
+                           labels[idx - width] != lb ||
+                           labels[idx + width] != lb;
+            }
+            if (!boundary) continue;
             int32_t& s = slot[lb];
             if (s == kUnassigned) {
                 s = (int32_t)comps.size();
@@ -306,6 +315,7 @@ std::vector<QuadCandidate> extract_quads(const uint32_t* labels,
         const auto& pts = comps[ci];
         std::vector<Pt> hull = convex_hull(pts);
         if (hull.size() < 4) continue;
+        if (hull.size() > 64) continue;
         if (polygon_area_pts(hull) < min_area) continue;
         std::vector<Pt> quad = quad_from_hull(hull);
         QuadCandidate q{};

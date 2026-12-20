@@ -104,7 +104,7 @@ int label_components_gpu(const uint8_t* binary, int width, int height,
 
     uint32_t* cur = b.a;
     uint32_t* nxt = b.b;
-    const int max_iters = 64;
+    const int max_iters = 16;
     bool converged = false;
     for (int it = 0; it < max_iters && err == cudaSuccess; ++it) {
         err = cudaMemset(b.flag, 0, sizeof(unsigned int));
