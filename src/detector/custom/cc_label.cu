@@ -104,7 +104,8 @@ int label_components_gpu(const uint8_t* binary, int width, int height,
 
     uint32_t* cur = b.a;
     uint32_t* nxt = b.b;
-    int max_iters = width + height + 64;
+    const int max_iters = 64;
+    bool converged = false;
     for (int it = 0; it < max_iters && err == cudaSuccess; ++it) {
         err = cudaMemset(b.flag, 0, sizeof(unsigned int));
         if (err != cudaSuccess) break;
@@ -116,11 +117,17 @@ int label_components_gpu(const uint8_t* binary, int width, int height,
                          cudaMemcpyDeviceToHost);
         if (err != cudaSuccess) break;
         std::swap(cur, nxt);
-        if (changed == 0) break;
+        if (changed == 0) {
+            converged = true;
+            break;
+        }
     }
-    if (err == cudaSuccess)
-        err = cudaMemcpy(labels, cur, nb * sizeof(uint32_t),
-                         cudaMemcpyDeviceToHost);
+    if (err != cudaSuccess)
+        throw std::runtime_error(std::string("label_components_gpu: ") +
+                                 cudaGetErrorString(err));
+    if (!converged) return -1;
+    err = cudaMemcpy(labels, cur, nb * sizeof(uint32_t),
+                     cudaMemcpyDeviceToHost);
     if (err != cudaSuccess)
         throw std::runtime_error(std::string("label_components_gpu: ") +
                                  cudaGetErrorString(err));

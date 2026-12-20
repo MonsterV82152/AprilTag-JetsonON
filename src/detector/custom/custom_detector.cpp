@@ -54,8 +54,8 @@ extern "C" void atj_detect(atj_detector* d, const atj_frame* frame,
     try {
         atj_custom::adaptive_binarize(frame->gray, w, h, d->radius, d->thresh_c,
                                       binary.data());
-        ncomp = atj_custom::label_components_gpu(binary.data(), w, h,
-                                                 labels.data());
+        ncomp = atj_custom::label_components(binary.data(), w, h,
+                                             labels.data());
     } catch (...) {
         return;
     }

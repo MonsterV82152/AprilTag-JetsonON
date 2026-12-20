@@ -34,7 +34,23 @@ int main() {
     for (size_t i = 0; i < cpu.size(); ++i)
         if (cpu[i] != gpu[i]) ++mismatches;
     bool ok = (ncpu == ngpu) && (mismatches == 0);
-    printf("label components: cpu=%d gpu=%d mismatches=%zu, %s\n", ncpu, ngpu,
+    printf("small components: cpu=%d gpu=%d mismatches=%zu, %s\n", ncpu, ngpu,
            mismatches, ok ? "PASS" : "FAIL");
-    return ok ? 0 : 1;
+
+    // Large connected region: GPU iteration cap triggers the CPU fallback.
+    std::vector<uint8_t> big((size_t)W * H, 0);
+    for (int y = 20; y < 420; ++y)
+        for (int x = 20; x < 620; ++x) big[(size_t)y * W + x] = 1;
+    std::vector<uint32_t> big_cpu((size_t)W * H);
+    std::vector<uint32_t> big_mix((size_t)W * H);
+    int b_cpu = atj_custom::label_components_cpu(big.data(), W, H, big_cpu.data());
+    int b_mix = atj_custom::label_components(big.data(), W, H, big_mix.data());
+    size_t big_mis = 0;
+    for (size_t i = 0; i < big_cpu.size(); ++i)
+        if (big_cpu[i] != big_mix[i]) ++big_mis;
+    bool big_ok = (b_cpu == b_mix) && (big_mis == 0) && (b_mix == 1);
+    printf("large component fallback: cpu=%d mix=%d mismatches=%zu, %s\n",
+           b_cpu, b_mix, big_mis, big_ok ? "PASS" : "FAIL");
+
+    return (ok && big_ok) ? 0 : 1;
 }

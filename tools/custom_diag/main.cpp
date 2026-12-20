@@ -36,7 +36,7 @@ int main(int argc, char** argv) {
     double t0 = now_ms();
     atj_custom::adaptive_binarize(img.data, w, h, 7, 5, binary.data());
     double t1 = now_ms();
-    int ncomp = atj_custom::label_components_gpu(binary.data(), w, h, labels.data());
+    int ncomp = atj_custom::label_components(binary.data(), w, h, labels.data());
     double t2 = now_ms();
     auto cands = atj_custom::extract_quads(labels.data(), img.data, w, h, 81.0,
                                            0.5 * (double)w * h);

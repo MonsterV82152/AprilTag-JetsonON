@@ -48,4 +48,11 @@ int label_components_cpu(const uint8_t* binary, int width, int height,
     return count;
 }
 
+int label_components(const uint8_t* binary, int width, int height,
+                     uint32_t* labels) {
+    int n = label_components_gpu(binary, width, height, labels);
+    if (n >= 0) return n;
+    return label_components_cpu(binary, width, height, labels);
+}
+
 }  // namespace atj_custom
