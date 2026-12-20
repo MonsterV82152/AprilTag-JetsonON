@@ -176,28 +176,6 @@ bool intersect(const Line& a, const Line& b, double& x, double& y) {
     return std::isfinite(x) && std::isfinite(y);
 }
 
-void refine_quad(const uint8_t* gray, int w, int h, float corners[8]) {
-    Line edges[4];
-    for (int i = 0; i < 4; ++i) {
-        int j = (i + 1) % 4;
-        edges[i] = fit_edge(gray, w, h, corners[2 * i], corners[2 * i + 1],
-                            corners[2 * j], corners[2 * j + 1]);
-    }
-    float out[8];
-    for (int i = 0; i < 8; ++i) out[i] = corners[i];
-    for (int i = 0; i < 4; ++i) {
-        int prev = (i + 3) % 4;
-        double x, y;
-        if (!intersect(edges[prev], edges[i], x, y)) continue;
-        double dx = x - corners[2 * i];
-        double dy = y - corners[2 * i + 1];
-        if (dx * dx + dy * dy > 9.0) continue;
-        out[2 * i] = (float)x;
-        out[2 * i + 1] = (float)y;
-    }
-    for (int i = 0; i < 8; ++i) corners[i] = out[i];
-}
-
 double quad_area(const Pt& a, const Pt& b, const Pt& c, const Pt& d) {
     long long s = (long long)a.x * b.y - (long long)b.x * a.y +
                   (long long)b.x * c.y - (long long)c.x * b.y +
@@ -250,6 +228,31 @@ std::vector<Pt> quad_from_hull(const std::vector<Pt>& hull) {
 }
 
 }  // namespace
+
+void refine_quad_corners(const uint8_t* gray, int width, int height,
+                         float corners[8]) {
+    if (!gray) return;
+    Line edges[4];
+    for (int i = 0; i < 4; ++i) {
+        int j = (i + 1) % 4;
+        edges[i] = fit_edge(gray, width, height, corners[2 * i],
+                            corners[2 * i + 1], corners[2 * j],
+                            corners[2 * j + 1]);
+    }
+    float out[8];
+    for (int i = 0; i < 8; ++i) out[i] = corners[i];
+    for (int i = 0; i < 4; ++i) {
+        int prev = (i + 3) % 4;
+        double x, y;
+        if (!intersect(edges[prev], edges[i], x, y)) continue;
+        double dx = x - corners[2 * i];
+        double dy = y - corners[2 * i + 1];
+        if (dx * dx + dy * dy > 9.0) continue;
+        out[2 * i] = (float)x;
+        out[2 * i + 1] = (float)y;
+    }
+    for (int i = 0; i < 8; ++i) corners[i] = out[i];
+}
 
 std::vector<QuadCandidate> extract_quads(const uint32_t* labels,
                                          const uint8_t* gray, int width,
@@ -313,10 +316,7 @@ std::vector<QuadCandidate> extract_quads(const uint32_t* labels,
         double area0 = polygon_area(q.corners, 4);
         if (area0 < min_area || area0 > max_area) continue;
         for (int i = 0; i < 8; ++i) q.approx_corners[i] = q.corners[i];
-        if (gray) refine_quad(gray, width, height, q.corners);
-        double area = polygon_area(q.corners, 4);
-        if (area < min_area || area > max_area) continue;
-        q.area = (float)area;
+        q.area = (float)area0;
         out.push_back(q);
     }
     return out;

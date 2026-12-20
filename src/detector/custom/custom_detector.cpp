@@ -26,6 +26,26 @@ struct Hit {
     uint8_t hamming;
 };
 
+bool try_decode_quad(const uint8_t* gray, int w, int h, const float corners[8],
+                     int max_hamming, atj_decode_result* dr, float canonical[8]) {
+    for (int winding = 0; winding < 2; ++winding) {
+        float in_corners[8];
+        for (int i = 0; i < 4; ++i) {
+            int j = winding == 0 ? i : (4 - i) & 3;
+            in_corners[2 * i] = corners[2 * j];
+            in_corners[2 * i + 1] = corners[2 * j + 1];
+        }
+        if (!atj_decode_tag(gray, w, h, in_corners, max_hamming, dr)) continue;
+        for (int i = 0; i < 4; ++i) {
+            int j = (i + dr->corner_shift) & 3;
+            canonical[2 * i] = in_corners[2 * j];
+            canonical[2 * i + 1] = in_corners[2 * j + 1];
+        }
+        return true;
+    }
+    return false;
+}
+
 }  // namespace
 
 extern "C" atj_detector* atj_create(const atj_config* cfg) {
@@ -66,42 +86,49 @@ extern "C" void atj_detect(atj_detector* d, const atj_frame* frame,
     const std::vector<atj_custom::QuadCandidate> candidates =
         atj_custom::extract_quads(labels.data(), frame->gray, w, h, min_area,
                                   max_area);
+
+    // Sub-pixel refinement is comparatively expensive, so decode the hull
+    // quad first; only refine decoded candidates and small quads (where
+    // refinement can rescue a marginal decode).
+    const float kRefineMaxArea = 4096.0f;
     std::map<int, Hit> best_by_id;
 
     for (const auto& cand : candidates) {
-        bool decoded = false;
-        const float* corner_sets[2] = {cand.corners, cand.approx_corners};
-        for (int cs = 0; cs < 2 && !decoded; ++cs) {
-            for (int winding = 0; winding < 2 && !decoded; ++winding) {
-                const float* src_c = corner_sets[cs];
-                float in_corners[8];
-                for (int i = 0; i < 4; ++i) {
-                    int j = winding == 0 ? i : (4 - i) & 3;
-                    in_corners[2 * i] = src_c[2 * j];
-                    in_corners[2 * i + 1] = src_c[2 * j + 1];
-                }
-                atj_decode_result dr;
-                if (!atj_decode_tag(frame->gray, w, h, in_corners, d->max_hamming,
-                                    &dr))
-                    continue;
-                Hit hit{};
-                hit.id = dr.id;
-                hit.margin = dr.decision_margin;
-                hit.hamming = (uint8_t)dr.hamming;
-                for (int i = 0; i < 4; ++i) {
-                    int j = (i + dr.corner_shift) & 3;
-                    hit.corners[2 * i] = in_corners[2 * j];
-                    hit.corners[2 * i + 1] = in_corners[2 * j + 1];
-                }
-                auto it = best_by_id.find(hit.id);
-                if (it == best_by_id.end() ||
-                    hit.hamming < it->second.hamming ||
-                    (hit.hamming == it->second.hamming &&
-                     hit.margin > it->second.margin)) {
-                    best_by_id[hit.id] = hit;
-                }
-                decoded = true;
-            }
+        atj_decode_result dr_a{};
+        float canon_a[8];
+        const bool ok_a = try_decode_quad(frame->gray, w, h, cand.corners,
+                                          d->max_hamming, &dr_a, canon_a);
+        atj_decode_result dr_r{};
+        float canon_r[8];
+        bool ok_r = false;
+        if (ok_a || cand.area <= kRefineMaxArea) {
+            float refined[8];
+            std::memcpy(refined, cand.corners, sizeof(refined));
+            atj_custom::refine_quad_corners(frame->gray, w, h, refined);
+            ok_r = try_decode_quad(frame->gray, w, h, refined, d->max_hamming,
+                                   &dr_r, canon_r);
+        }
+        const atj_decode_result* dr = nullptr;
+        const float* canon = nullptr;
+        if (ok_r && (!ok_a || dr_r.hamming <= dr_a.hamming)) {
+            dr = &dr_r;
+            canon = canon_r;
+        } else if (ok_a) {
+            dr = &dr_a;
+            canon = canon_a;
+        } else {
+            continue;
+        }
+        Hit hit{};
+        hit.id = dr->id;
+        hit.margin = dr->decision_margin;
+        hit.hamming = (uint8_t)dr->hamming;
+        std::memcpy(hit.corners, canon, sizeof(hit.corners));
+        auto it = best_by_id.find(hit.id);
+        if (it == best_by_id.end() || hit.hamming < it->second.hamming ||
+            (hit.hamming == it->second.hamming &&
+             hit.margin > it->second.margin)) {
+            best_by_id[hit.id] = hit;
         }
     }
 

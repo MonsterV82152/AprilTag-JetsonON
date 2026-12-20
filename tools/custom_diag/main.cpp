@@ -10,6 +10,7 @@
 #include <chrono>
 #include <cstdio>
 #include <cstdint>
+#include <cstring>
 #include <vector>
 
 namespace {
@@ -51,7 +52,10 @@ int main(int argc, char** argv) {
         bool decoded = false;
         atj_decode_result dr{};
         double td0 = now_ms();
-        const float* corner_sets[2] = {c.corners, c.approx_corners};
+        float refined[8];
+        std::memcpy(refined, c.corners, sizeof(refined));
+        atj_custom::refine_quad_corners(img.data, w, h, refined);
+        const float* corner_sets[2] = {refined, c.corners};
         for (int cs = 0; cs < 2 && !decoded; ++cs) {
             for (int winding = 0; winding < 2 && !decoded; ++winding) {
                 const float* src_c = corner_sets[cs];
@@ -68,11 +72,8 @@ int main(int argc, char** argv) {
         if (decoded) ++decoded_count;
         printf("cand %zu area=%.1f %s", i, c.area, decoded ? "DECODED" : "no");
         if (decoded) printf(" id=%d hamming=%d shift=%d", dr.id, dr.hamming, dr.corner_shift);
-        printf(" corners=");
-        for (int k = 0; k < 4; ++k)
-            printf("(%.1f,%.1f)%s", c.corners[2 * k], c.corners[2 * k + 1],
-                   k == 3 ? "\n" : " ");
+        printf("\n");
     }
-    printf("timing ms: decode=%.2f decoded=%d\n", t_decode, decoded_count);
+    printf("timing ms: decode+refine=%.2f decoded=%d\n", t_decode, decoded_count);
     return 0;
 }
