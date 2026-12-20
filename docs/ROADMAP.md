@@ -44,6 +44,14 @@ tests/                   pytest suites (31 tests)
 docs/                    research, architecture, phase roadmaps, benchmarks, schemas
 ```
 
+## Hardware bring-up status
+
+Jetson Orin Nano Super dev kit is online (Ubuntu 24.04.4, JetPack 7.2.1 / L4T 39.2.1,
+CUDA 13.2, 25 W mode). Repo builds on-device (`sm_87`); 25 tests pass / 6 skipped there.
+Current camera is a generic 30 fps 1280×720 color UVC webcam (`VID:PID 32e6:9221`) for
+early development; target OV9281 global-shutter 120 fps cameras come later. A clean
+reflash (JetPack 7.2.1, headless, partition scheme) is planned for later cleanup.
+
 ## Next steps (hardware bring-up)
 
 Software development milestones are complete and verified on the dev container. The
