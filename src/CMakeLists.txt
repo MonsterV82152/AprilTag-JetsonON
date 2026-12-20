@@ -1,4 +1,6 @@
-add_subdirectory(detector/reference)
+if(ATJ_HAVE_ARUCO)
+  add_subdirectory(detector/reference)
+endif()
 add_subdirectory(detector/gpu)
 add_subdirectory(detector/custom)
 add_subdirectory(integration/jni)
